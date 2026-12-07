@@ -3,15 +3,14 @@
 Port de **TypeR 2.5.0** (panel de Photoshop para rotular manga y cómics) a
 [PhotoCraft](https://github.com/storytold/photocraft).
 
-> **Hecho y probado solo en CachyOS** (Arch) con **KDE Plasma 6.8 en Wayland**, PhotoCraft **0.23.1** como
-> **Flatpak de usuario**, Python 3.14, GTK 4.24 y libadwaita 1.10. En otras distribuciones o escritorios
-> debería funcionar lo esencial, pero:
+> **Hecho y probado solo en CachyOS** (Arch) con **KDE Plasma 6.8 en Wayland**, Python 3.14, GTK 4.24 y
+> libadwaita 1.10, con PhotoCraft **0.24.2 nativo** (`yay -S photocraft-bin`) y antes con **0.23.1 en
+> Flatpak** de usuario. En otras distribuciones o escritorios debería funcionar lo esencial, pero:
 >
 > - Los nombres de los paquetes cambian.
 > - Los atajos registrados por TypeR necesitan el portal `GlobalShortcuts`, que tienen KDE Plasma 6 y GNOME
 >   recientes.
-> - Un PhotoCraft que no sea el Flatpak `ai.storyteller.photocraft` no lo detectan ni el instalador ni el
->   lanzador.
+> - El PhotoCraft nativo necesita la versión 0.24 o posterior (la que tiene *Integraciones de IA*).
 
 > Selección en el globo → atajo → la línea del guion se pega con su estilo, centrada en el globo → la
 > siguiente línea queda lista.
@@ -21,7 +20,8 @@ por su canal de control local (`127.0.0.1`, autenticado con un token que nunca s
 
 ## Requisitos
 
-- PhotoCraft como Flatpak (`ai.storyteller.photocraft`).
+- PhotoCraft **nativo 0.24 o posterior** (en CachyOS: `yay -S photocraft-bin`) o el **Flatpak**
+  `ai.storyteller.photocraft`.
 - Python 3 con PyGObject, GTK 4 y libadwaita. En CachyOS/Arch:
 
   ```bash
@@ -33,36 +33,51 @@ por su canal de control local (`127.0.0.1`, autenticado con un token que nunca s
 
 ## Instalación
 
+Con PhotoCraft **cerrado**, desde la carpeta de TypeR:
+
 ```bash
-tools/install.sh
+./install.sh
 ```
 
-No copia nada: TypeR se ejecuta desde esta carpeta. El instalador añade:
+No copia nada: TypeR se ejecuta desde esta carpeta (si la mueves, vuelve a ejecutar `./install.sh`). El
+instalador añade:
 
 - La entrada **TypeR for PhotoCraft** al menú de aplicaciones, con una acción por orden (pegar,
-  aplicar...). KDE permite asignar atajos a esas acciones.
-- El icono.
-- El enlace `~/.local/bin/typer-pc`.
-- Un *override* del Flatpak de PhotoCraft (solo variables de entorno) para que **PhotoCraft se abra
-  siempre con el canal de control**, lo abras como lo abras: desde el menú, el lanzador de TypeR o un
-  archivo. Así TypeR se conecta al PhotoCraft que ya tienes abierto y nunca abre otro. Si PhotoCraft estaba
-  abierto al instalar, ciérralo y vuelve a abrirlo una vez. Para no tocar PhotoCraft:
-  `tools/install.sh --no-photocraft`.
+  aplicar...). KDE permite asignar atajos a esas acciones. El `.desktop` también hace falta para que el
+  escritorio reconozca a TypeR en el portal de atajos globales.
+- El icono y el enlace `~/.local/bin/typer-pc`.
+- La **conexión de PhotoCraft con TypeR**, para que PhotoCraft la abra siempre, lo abras como lo abras
+  (menú, lanzador de TypeR, un archivo). Así TypeR se conecta al PhotoCraft que ya tienes abierto y nunca
+  abre otro:
+  - **PhotoCraft nativo:** activa *Editar › Preferencias › Integraciones de IA* en
+    `~/.config/photocraft/config.toml` (`connectAgents`, `controlPort`, `readRoot` y `writeRoot`). Guarda
+    antes tus valores en `~/.config/typer-photocraft/photocraft-integrations.json` y deja una copia del
+    archivo en `config.toml.typer-bak`. PhotoCraft publica entonces la conexión en
+    `~/.config/photocraft/agent-connection.json`, y TypeR la lee de ahí. El token lo crea PhotoCraft
+    (`agent-control.token`, permisos `0600`) y nunca pasa por la línea de órdenes.
+  - **Flatpak:** un *override* con las variables `PHOTOCRAFT_CONTROL_*`.
+
+  Si PhotoCraft está abierto, el instalador te pide que lo cierres y lo ejecutes otra vez, para que
+  PhotoCraft no pise el cambio al cerrarse. Para no tocar PhotoCraft: `./install.sh --no-photocraft`.
 
   La carpeta en la que PhotoCraft podrá abrir y guardar páginas es `TYPER_PC_ROOT` (por defecto
-  `~/Documents`, que tiene que existir), y el puerto `TYPER_PC_PORT` (7878). Si los cambias, vuelve a
-  ejecutar el instalador con ellos:
+  `~/Documents`, que tiene que existir; tus capítulos tienen que estar dentro), y el puerto `TYPER_PC_PORT`
+  (7878). Si los cambias, vuelve a ejecutar el instalador con ellos:
 
   ```bash
-  TYPER_PC_ROOT="$HOME/Pictures/Manga" tools/install.sh
+  TYPER_PC_ROOT="$HOME/Pictures/Manga" ./install.sh
   ```
 
-El `.desktop` también hace falta para que el escritorio reconozca a TypeR en el portal de atajos globales.
-Para quitarlo (tus estilos y ajustes se conservan en `~/.config/typer-photocraft/`):
+**Si cambias de PhotoCraft** (por ejemplo, del Flatpak al nativo), vuelve a ejecutar `./install.sh`.
+
+### Desinstalar
 
 ```bash
-tools/install.sh --uninstall
+./uninstall.sh
 ```
+
+Quita la entrada del menú, el icono y el enlace, y deja las preferencias de PhotoCraft como estaban antes
+de instalar. Tus estilos y ajustes se conservan en `~/.config/typer-photocraft/`.
 
 ## Uso
 
@@ -74,7 +89,7 @@ bin/typer-photocraft
 
 Abre la ventana de TypeR. Si PhotoCraft está cerrado, lo abre también; si ya está abierto, **no abre
 otro**: se conecta al tuyo. Si ese PhotoCraft se abrió antes de instalar TypeR (sin el canal de control),
-TypeR te avisa de que lo cierres y lo vuelvas a abrir.
+TypeR te avisa: ejecuta `./install.sh`, cierra PhotoCraft y vuelve a abrirlo.
 
 El punto de la barra de título indica la conexión: verde = conectado, rojo = sin conexión (clic para
 reintentar; TypeR también reintenta solo cada 5 s). Los atajos no abren otro PhotoCraft: con TypeR cerrado,
@@ -142,7 +157,7 @@ son **atajos del escritorio**. Hay dos formas:
 1. **Que TypeR los registre** (recomendado; KDE Plasma 6). En *Ajustes → Atajos* activa **Dejar que TypeR
    registre sus atajos**. KDE muestra una vez su diálogo para aceptar o cambiar las teclas; desde entonces
    funcionan con cualquier ventana delante, mientras TypeR esté abierto. **Cambiar las teclas en las
-   preferencias del sistema** abre la configuración de KDE. Requiere haber ejecutado `tools/install.sh`.
+   preferencias del sistema** abre la configuración de KDE. Requiere haber ejecutado `./install.sh`.
    Si ya tienes atajos creados a mano con las mismas teclas, quítalos.
 2. **A mano**: *Preferencias del sistema → Teclado → Accesos rápidos → Añadir nuevo → Orden o script* con
    `typer-pc <acción>`, o asigna teclas a las acciones de la entrada *TypeR for PhotoCraft*. *Ajustes →

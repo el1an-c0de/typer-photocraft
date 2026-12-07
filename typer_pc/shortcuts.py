@@ -7,7 +7,7 @@ change them once, and sends `Activated` when one is pressed, whatever window has
 
 An app that is not a Flatpak must first tell the portal who it is
 (org.freedesktop.host.portal.Registry.Register) with the id of an installed .desktop file;
-tools/install.sh installs io.github.typer.PhotoCraft.desktop for that.
+install.sh installs io.github.typer.PhotoCraft.desktop for that.
 """
 import logging
 import os

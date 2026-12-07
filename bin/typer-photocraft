@@ -1,33 +1,47 @@
 #!/usr/bin/env bash
-# Start TypeR. If PhotoCraft is not running, start it too, with the control channel.
-# A PhotoCraft that is already open is never started a second time: if it lacks the channel
-# (opened before tools/install.sh enabled it for every launch), TypeR says so.
-#   TYPER_PC_PORT  control port (default 7878)
-#   TYPER_PC_ROOT  folder PhotoCraft may open/save pages in (default ~/Documents); it must be
-#                  inside ~/Documents or ~/Pictures (Flatpak permissions)
+# Start TypeR. If PhotoCraft is not running, start it too. A PhotoCraft that is already open is
+# never started a second time: if it lacks the connection, TypeR says so (run install.sh).
+#   Native PhotoCraft (>= 0.24): install.sh turns on Edit > Preferences > AI Integrations, so it
+#     opens the connection by itself and publishes it in ~/.config/photocraft/agent-connection.json.
+#   Flatpak: started with TypeR's control flags (the token stays in a file, never on the command line).
+#   TYPER_PC_PORT  control port for the Flatpak (default 7878)
+#   TYPER_PC_ROOT  folder the Flatpak may open/save pages in (default ~/Documents)
 set -euo pipefail
 HERE="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
+export PYTHONPATH="$HERE${PYTHONPATH:+:$PYTHONPATH}"
+PC_ID="ai.storyteller.photocraft"
 PORT="${TYPER_PC_PORT:-7878}"
 ROOT="${TYPER_PC_ROOT:-$HOME/Documents}"
-TOKEN_DIR="$HOME/.var/app/ai.storyteller.photocraft/config/typer"
-TOKEN_FILE="$TOKEN_DIR/control.token"
+LOG="${XDG_STATE_HOME:-$HOME/.local/state}/typer-photocraft/photocraft.log"
 
-listening() { (exec 3<>"/dev/tcp/127.0.0.1/$PORT") 2>/dev/null; }
-running() { flatpak ps --columns=application 2>/dev/null | grep -qx 'ai.storyteller.photocraft'; }
+running() {
+  local comm
+  for comm in /proc/[0-9]*/comm; do
+    [ "$(cat "$comm" 2>/dev/null)" = "photocraft" ] && return 0
+  done
+  return 1
+}
+connected() {
+  python3 -c 'import sys; from typer_pc.host.client import PhotoCraftClient
+sys.exit(0 if PhotoCraftClient().is_listening() else 1)' 2>/dev/null
+}
 
-if ! listening && ! running; then
-  mkdir -p "$TOKEN_DIR"
-  chmod 700 "$TOKEN_DIR"
-  LOG="${XDG_STATE_HOME:-$HOME/.local/state}/typer-photocraft/photocraft.log"
+if ! running; then
   mkdir -p "$(dirname "$LOG")"
-  setsid flatpak run ai.storyteller.photocraft \
-    --control "$PORT" --control-token-file "$TOKEN_FILE" \
-    --automation-read-root "$ROOT" --automation-write-root "$ROOT" >"$LOG" 2>&1 < /dev/null &
-  for _ in $(seq 1 60); do
-    listening && break
-    sleep 0.25
+  if command -v photocraft >/dev/null 2>&1; then
+    setsid photocraft >"$LOG" 2>&1 < /dev/null &
+  elif command -v flatpak >/dev/null 2>&1 && flatpak info "$PC_ID" >/dev/null 2>&1; then
+    TOKEN_DIR="$HOME/.var/app/$PC_ID/config/typer"
+    mkdir -p "$TOKEN_DIR"
+    chmod 700 "$TOKEN_DIR"
+    setsid flatpak run "$PC_ID" \
+      --control "$PORT" --control-token-file "$TOKEN_DIR/control.token" \
+      --automation-read-root "$ROOT" --automation-write-root "$ROOT" >"$LOG" 2>&1 < /dev/null &
+  fi
+  for _ in $(seq 1 30); do
+    connected && break
+    sleep 0.5
   done
 fi
 
-export PYTHONPATH="$HERE${PYTHONPATH:+:$PYTHONPATH}"
 exec python3 -m typer_pc "$@"

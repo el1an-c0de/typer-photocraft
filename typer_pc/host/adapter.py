@@ -7,7 +7,7 @@ edits of one operation share a `coalesce` key, so PhotoCraft records them as one
 """
 import itertools
 import logging
-import subprocess
+import os
 import time
 
 from ..core import layout, markdown, styles
@@ -45,13 +45,22 @@ class PhotoCraftHost:
 
     @staticmethod
     def photocraft_running():
-        """True if a PhotoCraft Flatpak is running (maybe without the control channel)."""
+        """True if PhotoCraft (native or Flatpak: both are visible in /proc) is running, maybe
+        without the control channel. photocraft-cli is a different process name."""
         try:
-            out = subprocess.run(["flatpak", "ps", "--columns=application"], capture_output=True,
-                                 text=True, timeout=3).stdout
-        except (OSError, subprocess.SubprocessError):
+            entries = os.listdir("/proc")
+        except OSError:
             return False
-        return any(line.strip() == PHOTOCRAFT_APP_ID for line in out.splitlines())
+        for pid in entries:
+            if not pid.isdigit():
+                continue
+            try:
+                with open("/proc/%s/comm" % pid, "r") as f:
+                    if f.read().strip() == "photocraft":
+                        return True
+            except OSError:
+                continue
+        return False
 
     def inspect(self):
         """document.inspect of the active document, or None without a document."""

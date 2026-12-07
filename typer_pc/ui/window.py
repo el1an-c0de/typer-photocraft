@@ -12,6 +12,7 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gio, GLib, Gtk, Pango  # noqa: E402
 
+from .toast import error_toast, make_toast  # noqa: E402
 from .. import APP_TITLE  # noqa: E402
 from ..core import library, markdown, pages, styles  # noqa: E402
 from ..core.state import PAGE_NUM_RE, PAGE_RE, get_folder_children  # noqa: E402
@@ -605,9 +606,7 @@ class MainWindow(Adw.ApplicationWindow):
                 b.set_sensitive(not self.c.busy)
         elif kind == "message" and self.c.message:
             level, text = self.c.message
-            toast = Adw.Toast(title=_escape(text).replace("\n", " — "))
-            toast.set_timeout(6 if level == "error" else 4)
-            self.toasts.add_toast(toast)
+            self.toasts.add_toast(error_toast(text) if level == "error" else make_toast(text))
 
     def _on_status(self):
         c = self.c
@@ -685,7 +684,7 @@ class MainWindow(Adw.ApplicationWindow):
         if state["multiBubbleMode"] and len(stored) > 10 and not self._clear_tip_shown \
                 and state.get("showTips") is not False:
             self._clear_tip_shown = True
-            self.toasts.add_toast(Adw.Toast(title=t("multiBubbleClearAllTip"), timeout=6))
+            self.toasts.add_toast(make_toast(t("multiBubbleClearAllTip"), timeout=6))
         if not state["multiBubbleMode"] or not stored:
             self._clear_tip_shown = False
 

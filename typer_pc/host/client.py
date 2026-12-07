@@ -1,6 +1,6 @@
 """PhotoCraft control-channel client.
 
-Protocol: PhotoCraft 0.23.1, share/doc/photocraft/control-protocol.md. One JSON object per line
+Protocol: PhotoCraft 0.23.1 and 0.24.2, share/doc/photocraft/control-protocol.md. One JSON object per line
 over TCP on 127.0.0.1; the first request of each connection authenticates. We use the challenge
 handshake (HMAC-SHA256), so the token never leaves this process.
 
@@ -16,8 +16,49 @@ import threading
 import time
 
 DEFAULT_PORT = int(os.environ.get("TYPER_PC_PORT") or 7878)
-DEFAULT_TOKEN_FILE = os.path.expanduser(
-    "~/.var/app/ai.storyteller.photocraft/config/typer/control.token")
+DEFAULT_TOKEN_FILE = os.path.expanduser(os.environ.get("TYPER_PC_TOKEN_FILE") or
+                                        "~/.var/app/ai.storyteller.photocraft/config/typer/control.token")
+CONNECTION_FILE = "agent-connection.json"
+
+
+def settings_dirs():
+    """PhotoCraft settings folders (the one holding config.toml): native first, then Flatpak."""
+    dirs = []
+    if os.environ.get("PHOTOCRAFT_CONFIG_DIR"):
+        dirs.append(os.environ["PHOTOCRAFT_CONFIG_DIR"])
+    config = os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config")
+    dirs.append(os.path.join(config, "photocraft"))
+    dirs.append(os.path.expanduser("~/.var/app/ai.storyteller.photocraft/config/photocraft"))
+    return dirs
+
+
+def published_connection():
+    """(port, token file) published by a PhotoCraft >= 0.24 that lets agents connect
+    (Edit > Preferences > AI Integrations; integrations.connectAgents), or None.
+    The file stays behind after a crash: a native one whose pid is gone is ignored (a Flatpak's
+    pid is in its own namespace). The challenge handshake never reveals the token anyway."""
+    for folder in settings_dirs():
+        path = os.path.join(folder, CONNECTION_FILE)
+        try:
+            with open(path, "r", encoding="utf-8") as f:
+                data = json.load(f)
+        except (OSError, ValueError):
+            continue
+        port, token_file, pid = data.get("port"), data.get("tokenFile"), data.get("pid")
+        if not isinstance(port, int) or not token_file or data.get("version", 1) != 1:
+            continue
+        if "/.var/app/" not in path and isinstance(pid, int) and not os.path.exists("/proc/%d" % pid):
+            continue
+        return port, token_file
+    return None
+
+
+def resolve_endpoint():
+    """Where to connect: $TYPER_PC_PORT if set; else the connection PhotoCraft publishes;
+    else a PhotoCraft started with TypeR's flags or Flatpak override (port 7878)."""
+    if os.environ.get("TYPER_PC_PORT"):
+        return int(os.environ["TYPER_PC_PORT"]), DEFAULT_TOKEN_FILE
+    return published_connection() or (DEFAULT_PORT, DEFAULT_TOKEN_FILE)
 IDLE_RECONNECT = 25.0  # PhotoCraft closes connections idle for 30 s
 
 
@@ -57,9 +98,12 @@ class Reply:
 
 
 class PhotoCraftClient:
-    def __init__(self, port=DEFAULT_PORT, token_file=DEFAULT_TOKEN_FILE, timeout=55.0):
-        self.port = port
-        self.token_file = token_file
+    def __init__(self, port=None, token_file=None, timeout=55.0):
+        # Without an explicit endpoint it is looked up again before each connection: PhotoCraft
+        # may be restarted, or its port changed in its preferences, while TypeR runs.
+        self.fixed = port is not None
+        self.port = port if port is not None else DEFAULT_PORT
+        self.token_file = token_file or DEFAULT_TOKEN_FILE
         self.timeout = timeout
         self.sock = None
         self.buf = b""
@@ -68,7 +112,12 @@ class PhotoCraftClient:
         self.lock = threading.RLock()
 
     # -- connection -------------------------------------------------------------
+    def _resolve(self):
+        if not self.fixed:
+            self.port, self.token_file = resolve_endpoint()
+
     def is_listening(self):
+        self._resolve()
         try:
             with socket.create_connection(("127.0.0.1", self.port), timeout=0.5):
                 return True
@@ -88,6 +137,7 @@ class PhotoCraftClient:
     def connect(self):
         with self.lock:
             self.close()
+            self._resolve()
             try:
                 s = socket.create_connection(("127.0.0.1", self.port), timeout=5)
             except OSError as e:

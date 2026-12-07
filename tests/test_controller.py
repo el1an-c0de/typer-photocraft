@@ -62,8 +62,10 @@ class _Base(unittest.TestCase):
             data["images"] = [{"name": "p1.png"}, {"name": "p2.png"}]
         data.update(extra)
         storage.write(data)
-        self.done = queue.Queue()
-        c = Controller(host=host, storage=storage, schedule=lambda fn, *a: self.done.put((fn, a)))
+        # One queue per controller: late callbacks of an earlier controller in the same test
+        # must not be taken for this one's.
+        done = self.done = queue.Queue()
+        c = Controller(host=host, storage=storage, schedule=lambda fn, *a: done.put((fn, a)))
         self.addCleanup(self.tmp.cleanup)
         return c
 

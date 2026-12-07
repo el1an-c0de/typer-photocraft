@@ -11,6 +11,7 @@ gi.require_version("Adw", "1")
 from gi.repository import Adw, Gdk, GLib, Gtk, Pango  # noqa: E402
 
 from ..core import library, styles  # noqa: E402
+from .toast import error_toast  # noqa: E402
 from .style_preview import StylePreview, font_description  # noqa: E402
 
 _KERNS = [("metricsKern", "editStyleMetricsKern"), ("opticalKern", "editStyleOpticalKern")]
@@ -525,12 +526,12 @@ class StyleDialog(Adw.Dialog):
         def done(result, error):
             self.copy_button.set_sensitive(True)
             if error is not None:
-                self.toasts.add_toast(Adw.Toast(title=GLib.markup_escape_text(self.c.error_text(error))))
+                self.toasts.add_toast(error_toast(self.c.error_text(error)))
                 return
             err, data = result
             if err:
                 key = {"doc": "errorNoDocument", "layer": "errorNoTextLayer"}.get(err)
-                self.toasts.add_toast(Adw.Toast(title=GLib.markup_escape_text(self.c.t(key) if key else err)))
+                self.toasts.add_toast(error_toast(self.c.t(key) if key else err))
                 return
             self._collect()  # keep name, folder and prefixes typed so far
             self.style["textProps"] = data["textProps"]
