@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <path d="M64 14C33 14 10 33 10 57c0 15 9 28 23 36l-6 21 25-15c4 1 8 1 12 1 31 0 54-19 54-43S95 14 64 14z"
+        fill="#ffffff" stroke="#1f1f1f" stroke-width="6" stroke-linejoin="round"/>
+  <text x="64" y="72" text-anchor="middle" font-family="DejaVu Serif, serif" font-weight="bold"
+        font-size="40" fill="#1f1f1f">TR</text>
+</svg>

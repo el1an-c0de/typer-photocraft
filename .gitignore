@@ -1,0 +1,48 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Spike output: screenshots, test pages, PhotoCraft logs (they contain local paths)
+spikes/work/
+
+# Secrets: the control channel token and similar (never commit them)
+*.token
+control.token
+.env
+.env.*
+*.pem
+*.key
+
+# Local TypeR data if a test profile is created inside the project
+.config/
+typer-photocraft-data/
+
+# Logs and temporary files
+*.log
+*.tmp
+*.bak
+*~
+*.swp
+.~lock.*
+
+# Test images and documents left by manual tests (the fixtures in tests/ are JSON)
+*.psd
+*.psb
+*.pcraft
+
+# Editors and OS
+.vscode/
+.idea/
+.kate-swp
+*.kate-swp
+.directory
+.DS_Store
+Thumbs.db

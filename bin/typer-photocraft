@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# Start TypeR. If PhotoCraft is not running, start it too, with the control channel.
+# A PhotoCraft that is already open is never started a second time: if it lacks the channel
+# (opened before tools/install.sh enabled it for every launch), TypeR says so.
+#   TYPER_PC_PORT  control port (default 7878)
+#   TYPER_PC_ROOT  folder PhotoCraft may open/save pages in (default ~/Documents); it must be
+#                  inside ~/Documents or ~/Pictures (Flatpak permissions)
+set -euo pipefail
+HERE="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
+PORT="${TYPER_PC_PORT:-7878}"
+ROOT="${TYPER_PC_ROOT:-$HOME/Documents}"
+TOKEN_DIR="$HOME/.var/app/ai.storyteller.photocraft/config/typer"
+TOKEN_FILE="$TOKEN_DIR/control.token"
+
+listening() { (exec 3<>"/dev/tcp/127.0.0.1/$PORT") 2>/dev/null; }
+running() { flatpak ps --columns=application 2>/dev/null | grep -qx 'ai.storyteller.photocraft'; }
+
+if ! listening && ! running; then
+  mkdir -p "$TOKEN_DIR"
+  chmod 700 "$TOKEN_DIR"
+  LOG="${XDG_STATE_HOME:-$HOME/.local/state}/typer-photocraft/photocraft.log"
+  mkdir -p "$(dirname "$LOG")"
+  setsid flatpak run ai.storyteller.photocraft \
+    --control "$PORT" --control-token-file "$TOKEN_FILE" \
+    --automation-read-root "$ROOT" --automation-write-root "$ROOT" >"$LOG" 2>&1 < /dev/null &
+  for _ in $(seq 1 60); do
+    listening && break
+    sleep 0.25
+  done
+fi
+
+export PYTHONPATH="$HERE${PYTHONPATH:+:$PYTHONPATH}"
+exec python3 -m typer_pc "$@"

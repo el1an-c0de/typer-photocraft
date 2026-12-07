@@ -1,0 +1,101 @@
+{
+ "antialias": "Smooth",
+ "bounds": [
+  191,
+  100,
+  412,
+  125
+ ],
+ "layer": 3,
+ "lines": [
+  {
+   "ascent": 27.8466796875,
+   "baseline": 22.79296875,
+   "descent": 7.0751953125,
+   "end": 10,
+   "start": 0,
+   "x0": 89.74446868896484,
+   "x1": 310.25555419921875
+  }
+ ],
+ "orientation": "Horizontal",
+ "paragraphs": [
+  {
+   "end": 10,
+   "start": 0,
+   "style": {
+    "align": "Center",
+    "auto_leading": 1.2000000476837158,
+    "direction": "Auto",
+    "end_indent_pt": 0.0,
+    "first_line_indent_pt": 0.0,
+    "hyphenate": false,
+    "space_after_pt": 0.0,
+    "space_before_pt": 0.0,
+    "start_indent_pt": 0.0
+   }
+  }
+ ],
+ "pxPerPt": 1.0,
+ "runs": [
+  {
+   "end": 10,
+   "start": 0,
+   "style": {
+    "baseline": "Normal",
+    "baseline_shift_pt": 0.0,
+    "caps": "AllCaps",
+    "color": {
+     "alpha": 1.0,
+     "c": [
+      0.7843137383460999,
+      0.11764705926179886,
+      0.11764705926179886,
+      0.0
+     ],
+     "mode": "Rgb"
+    },
+    "discretionary_ligatures": false,
+    "faux_bold": false,
+    "faux_italic": true,
+    "features": [],
+    "font_family": "DejaVu Sans",
+    "font_style": "",
+    "horizontal_scale": 0.8999999761581421,
+    "italic": false,
+    "kern": 0.0,
+    "kerning": "Optical",
+    "language": null,
+    "leading_pt": 40.0,
+    "ligatures": true,
+    "postscript_name": "DejaVuSans-Bold",
+    "rotate_roman": false,
+    "size_pt": 30.0,
+    "strikethrough": false,
+    "tracking": 50.0,
+    "underline": false,
+    "variations": [],
+    "vertical_scale": 1.0,
+    "weight": 700
+   }
+  }
+ ],
+ "shape": {
+  "Box": {
+   "height": 200.0,
+   "width": 400.0,
+   "x": 0.0,
+   "y": 0.0
+  }
+ },
+ "text": "Hola mundo",
+ "transform": [
+  1.0,
+  0.0,
+  0.0,
+  1.0,
+  100.0,
+  100.0
+ ],
+ "warp": null
+}

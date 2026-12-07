@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# typer-pc paste|next|prev|show — for global keyboard shortcuts.
+HERE="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
+PYTHONPATH="$HERE${PYTHONPATH:+:$PYTHONPATH}" exec python3 -m typer_pc.cli "$@"
